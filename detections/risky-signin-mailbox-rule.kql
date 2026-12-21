@@ -50,12 +50,13 @@ RiskySignins
 | where datetime_diff('second', RuleTime, SigninTime) between (0 .. (10 * 60))
 | extend MinutesAfterSignin = round(datetime_diff('second', RuleTime, SigninTime) / 60.0, 1)
 // Pull out the most damning rule attributes for fast triage.
-| extend ParamsJson = parse_json(Parameters)
-| extend MovesTo        = tostring(ParamsJson.[?Name=='MoveToFolder'].Value),
-         MarksAsRead    = tostring(ParamsJson.[?Name=='MarkAsRead'].Value),
-         DeletesMessage = tostring(ParamsJson.[?Name=='DeleteMessage'].Value),
-         ForwardsTo     = tostring(ParamsJson.[?Name=='ForwardTo'].Value),
-         RedirectsTo    = tostring(ParamsJson.[?Name=='RedirectTo'].Value)
+// Parameters is a JSON array of {"Name","Value"} pairs. extract() returns an empty string when a
+// parameter is absent, so no row is dropped. UpdateInboxRules uses another shape: read raw Parameters.
+| extend MovesTo        = extract(@'"Name"\s*:\s*"MoveToFolder"\s*,\s*"Value"\s*:\s*"((?:[^"\\]|\\.)*)"', 1, Parameters),
+         MarksAsRead    = extract(@'"Name"\s*:\s*"MarkAsRead"\s*,\s*"Value"\s*:\s*"((?:[^"\\]|\\.)*)"', 1, Parameters),
+         DeletesMessage = extract(@'"Name"\s*:\s*"DeleteMessage"\s*,\s*"Value"\s*:\s*"((?:[^"\\]|\\.)*)"', 1, Parameters),
+         ForwardsTo     = extract(@'"Name"\s*:\s*"ForwardTo"\s*,\s*"Value"\s*:\s*"((?:[^"\\]|\\.)*)"', 1, Parameters),
+         RedirectsTo    = extract(@'"Name"\s*:\s*"RedirectTo"\s*,\s*"Value"\s*:\s*"((?:[^"\\]|\\.)*)"', 1, Parameters)
 | project SigninTime, RuleTime, MinutesAfterSignin, Upn,
           SigninIP, SigninLocation, SigninApp,
           SigninRiskLevel, SigninDeviceCompliant,

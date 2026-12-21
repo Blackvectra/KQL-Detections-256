@@ -10,7 +10,7 @@
 //   Mimikatz, ProcDump abuse, comsvcs.dll MiniDump, and direct syscall variants.
 
 let lookback = 1d;
-let credDumpRights = dynamic([0x1010, 0x1410, 0x1438, 0x143A, 0x1FFFFF]); // PROCESS_VM_READ | QUERY_INFORMATION variants
+let credDumpBits = 0x50; // PROCESS_VM_READ (0x10) | PROCESS_DUP_HANDLE (0x40); covers 0x1010, 0x1410, 0x1438, 0x143A, 0x1FFFFF
 let knownGoodImages = dynamic([
     "MsMpEng.exe", "MsSense.exe", "SenseIR.exe", "SenseCncProxy.exe",
     "windefend.exe", "csrss.exe", "wininit.exe", "services.exe"
@@ -20,7 +20,7 @@ DeviceEvents
 | where ActionType == "OpenProcessApiCall"
 | where FileName =~ "lsass.exe"
 | extend Rights = tolong(parse_json(AdditionalFields).DesiredAccess)
-| where Rights in (credDumpRights) or (Rights has_any ("0x10", "0x40"))
+| where binary_and(Rights, credDumpBits) != 0
 | where not(InitiatingProcessFileName in~ (knownGoodImages))
 | where InitiatingProcessVersionInfoCompanyName !contains "Microsoft"
 | project Timestamp, DeviceName, AccountName,

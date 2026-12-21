@@ -12,8 +12,7 @@ tables:
 - SigninLogs
 updated: '2026-06-04'
 source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1078.004_risky-signin-mailbox-rule.md
-known_issue: 'Does not parse: the Parameters lookups use JMESPath filters (.[?Name==''...'']), which KQL does not
-  support.'
+changed_from_source: Replaced unsupported JMESPath filters with extract() on Parameters.
 description: |-
   Highest-fidelity post-AiTM-phish detection. After an attacker rides a
   stolen session cookie into Microsoft 365, the first move is almost

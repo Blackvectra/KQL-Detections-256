@@ -2,7 +2,7 @@
 
 Microsoft Defender XDR and Sentinel detections, hunting queries, exposure queries and operational checks by Matthew Levorson.
 
-> **Status:** these are drafts or in testing, and three are marked broken. Only *CVE Exposure and Fix List* is recorded as tested on a live tenant
+> **Status:** these are drafts or in testing. Only *CVE Exposure and Fix List* is recorded as tested on a live tenant
 > (2026-12-14). Review and test everything else before you rely on it.
 
 ## Contents
@@ -26,9 +26,9 @@ Full notes on logic, false positives, tuning and response are linked from `sourc
 
 | Query | Severity | ATT&CK | Tables |
 |---|---|---|---|
-| [Mass file rename — ransomware encryption canary](detections/mass-file-rename-ransomware.kql) **(broken)** | Critical | T1486 | `DeviceFileEvents` |
-| [Suspicious LSASS process access](detections/lsass-access-suspicious.kql) **(broken)** | High | T1003.001 | `DeviceEvents` |
-| [Entra ID risky sign-in followed by mailbox-rule creation](detections/risky-signin-mailbox-rule.kql) **(broken)** | High | T1078.004, T1564.008, T1098.005 | `OfficeActivity`, `SigninLogs` |
+| [Mass file rename — ransomware encryption canary](detections/mass-file-rename-ransomware.kql) | Critical | T1486 | `DeviceFileEvents` |
+| [Suspicious LSASS process access](detections/lsass-access-suspicious.kql) | High | T1003.001 | `DeviceEvents` |
+| [Entra ID risky sign-in followed by mailbox-rule creation](detections/risky-signin-mailbox-rule.kql) | High | T1078.004, T1564.008, T1098.005 | `OfficeActivity`, `SigninLogs` |
 | [Entra ID password spray](detections/entra-password-spray.kql) | High | T1110.003 | `SigninLogs` |
 | [RDP from unusual source](detections/rdp-unusual-source.kql) | Medium | T1021.001 | `DeviceLogonEvents` |
 | [Scheduled task created or modified by a non-installer process](detections/scheduled-task-by-non-installer.kql) | Medium | T1053.005 | `DeviceProcessEvents` |
@@ -38,7 +38,8 @@ Full notes on logic, false positives, tuning and response are linked from `sourc
 | [New Run / RunOnce key written by non-installer process](detections/runkey-persistence.kql) | Medium | T1547.001 | `DeviceRegistryEvents` |
 | [Delivered inbound phish — attachment + link to credential harvester on abused free hosting](detections/attachment-link-credential-harvester.kql) | Medium | T1566.001, T1204.002, T1656 | `EmailAttachmentInfo`, `EmailEvents`, `EmailUrlInfo` |
 
-**Broken** means the query fails with an error as written. The reason is in `known_issue` in its `.yml`.
+Three of these differ from the original to fix errors that stopped them running: see `changed_from_source` in the
+`.yml` for mass file rename, LSASS access and risky sign-in.
 
 ### Hunting queries
 

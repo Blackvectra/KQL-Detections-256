@@ -9,7 +9,7 @@ tables:
 - DeviceEvents
 updated: '2026-05-27'
 source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1003.001_lsass-access-suspicious.md
-known_issue: 'Does not run: Rights is a long, but has_any accepts only string or dynamic values.'
+changed_from_source: Replaced has_any on a number with a bitwise test for PROCESS_VM_READ or PROCESS_DUP_HANDLE.
 description: |-
   Surfaces processes opening a handle to lsass.exe with credential-dump-capable
   access rights, excluding known good Microsoft signers and EDR agents. Catches
