@@ -1,0 +1,17 @@
+title: New Run / RunOnce key written by non-installer process
+status: testing
+severity: medium
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1547.001
+tables:
+- DeviceRegistryEvents
+updated: '2026-06-02'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1547.001_runkey-persistence.md
+description: |-
+  Catches a process writing a value to a Run / RunOnce key for either the
+  current user (HKCU) or the whole machine (HKLM) when the initiating
+  process is NOT a known installer / Microsoft-signed binary. The pattern
+  covers user-mode persistence used by commodity loaders, info-stealers,
+  and post-exploitation toolkits.

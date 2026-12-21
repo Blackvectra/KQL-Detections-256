@@ -1,0 +1,19 @@
+title: Beacon-like outbound HTTPS to rare destination
+status: testing
+severity: medium
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1071.001
+tables:
+- DeviceNetworkEvents
+updated: '2026-06-02'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1071.001_beaconing-rare-https.md
+description: |-
+  Surfaces workstation hosts making sustained outbound HTTPS connections
+  to a remote endpoint that is rare across the fleet (low device fan-in
+  for the destination). Catches commodity C2 frameworks (Cobalt Strike
+  default profiles, Sliver, Mythic), as well as bespoke loaders.
+
+  This is a rarity + persistence rule, not a signature match — tune the
+  thresholds to your environment.

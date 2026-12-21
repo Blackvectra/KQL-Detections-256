@@ -1,0 +1,9 @@
+title: New or modified inbox rules that forward, redirect, delete, or move mail
+status: untested
+language: kql
+tables:
+- OfficeActivity
+source: https://github.com/Blackvectra/bec-token-theft-lab/blob/HEAD/hunting/inbox-rules.kql
+description: |-
+  New or modified inbox rules that forward, redirect, delete, or move mail.
+  Status: UNTESTED. Parameter shapes vary by client; inspect raw rows first.

@@ -1,0 +1,9 @@
+title: Authentication methods registered by users
+status: untested
+language: kql
+tables:
+- AuditLogs
+source: https://github.com/Blackvectra/bec-token-theft-lab/blob/HEAD/hunting/mfa-method-added.kql
+description: |-
+  Authentication methods registered by users.
+  Status: UNTESTED. Compare the sign-in IP for the same user and time window.

@@ -1,0 +1,15 @@
+title: PowerShell encoded command execution
+status: testing
+severity: medium
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1059.001
+tables:
+- DeviceProcessEvents
+updated: '2026-05-27'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1059.001_powershell-encoded-command.md
+description: |-
+  Surfaces powershell.exe invocations that pass base64-encoded payloads
+  via -EncodedCommand or inline FromBase64String. Common in living-off-the-land
+  tradecraft, loaders, and post-exploitation frameworks.

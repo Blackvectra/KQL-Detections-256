@@ -1,0 +1,37 @@
+title: rundll32.exe with unusual command line
+status: testing
+severity: medium
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1218.011
+tables:
+- DeviceProcessEvents
+updated: '2026-06-08'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1218.011_rundll32-unusual-cmdline.md
+description: |-
+  Surfaces rundll32.exe invocations that exhibit the high-fidelity
+  abuse patterns instead of normal Windows behavior:
+    - URL / protocol-handler bridge (`javascript:`, `vbscript:`,
+      `mshtml,RunHTMLApplication`, `url.dll,FileProtocolHandler`).
+    - DLL loaded from a user-writable / world-writable path
+      (\Users\*\AppData\, \Users\Public\, \ProgramData\, \Windows\Temp\,
+      \Temp\, %TEMP%, %TMP%).
+    - DLL loaded from a UNC path or HTTP(S) URL.
+    - DLL with a non-DLL / suspicious extension (.tmp, .dat, .log,
+      .png, .jpg, .ico, .pdf, .txt, .zip, none-at-all) — common
+      payload-disguise pattern.
+    - rundll32 launched with NO command-line arguments (the canonical
+      "process hollowing target" pattern when the parent is unusual).
+    - rundll32 with an unsigned / non-Microsoft parent process AND a
+      non-Microsoft target DLL.
+
+  Allowlist:
+  Microsoft-signed parents from \Windows\System32\ launching shell32 /
+  printui / DiagCab / netplwiz / ieframe DLLs are excluded — that's
+  normal CPL / printer / network / accessibility UI.
+
+  Severity dial:
+  High  → URL / protocol-handler bridge OR UNC/HTTP DLL.
+  High  → DLL from world-writable path AND non-Microsoft parent.
+  Med   → Disguised extension OR no-args launch with unusual parent.

@@ -1,0 +1,10 @@
+title: One sign-in session used from more than one IP address
+status: untested
+language: kql
+tables:
+- AADNonInteractiveUserSignInLogs
+- SigninLogs
+source: https://github.com/Blackvectra/bec-token-theft-lab/blob/HEAD/hunting/session-replay.kql
+description: |-
+  One sign-in session used from more than one IP address.
+  Status: UNTESTED. SessionId is populated for most, not all, sign-in types.
