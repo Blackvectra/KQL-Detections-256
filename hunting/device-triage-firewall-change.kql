@@ -1,0 +1,10 @@
+// Device triage: Windows Firewall setting changed.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+let Device = "DEVICE-NAME"; // start of the device name
+let lookback = 3d;
+DeviceRegistryEvents
+| where Timestamp > ago(lookback)
+| where DeviceName startswith Device
+| where RegistryKey has "FirewallPolicy" and RegistryValueName == "EnableFirewall"
+| project Timestamp, ActionType, RegistryKey, RegistryValueData, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+| order by Timestamp desc

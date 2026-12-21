@@ -1,0 +1,19 @@
+title: 'Device triage: defense changes and remote access tools'
+status: untested
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1685
+- T1686
+- T1219.002
+tables:
+- DeviceProcessEvents
+created: '2026-12-21'
+updated: '2026-12-21'
+licensing: |-
+  Needs advanced hunting from Defender for Endpoint Plan 2. Business Premium includes Defender for Business, which Microsoft lists without advanced hunting data, so expect this table to be missing there.
+description: |-
+  For one device, commands that change the firewall or Defender, and launches of common remote access tools.
+  Your own support tool will appear if it is on the list. Confirm the instance is yours before you dismiss it.

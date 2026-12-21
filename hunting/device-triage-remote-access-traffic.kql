@@ -1,0 +1,10 @@
+// Device triage: remote access and scam page traffic.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+let Device = "DEVICE-NAME"; // start of the device name
+let lookback = 3d;
+DeviceNetworkEvents
+| where Timestamp > ago(lookback)
+| where DeviceName startswith Device
+| where RemoteUrl has_any ("anydesk", "screenconnect", "teamviewer", "ultraviewer", "rustdesk", "splashtop", "web.core.windows.net")
+| project Timestamp, RemoteUrl, RemoteIP, InitiatingProcessFileName
+| order by Timestamp desc

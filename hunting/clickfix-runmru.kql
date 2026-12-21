@@ -1,0 +1,9 @@
+// ClickFix: command pasted into the Run dialog.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+let lookback = 30d;
+DeviceRegistryEvents
+| where Timestamp > ago(lookback)
+| where RegistryKey has @"Explorer\RunMRU"
+| where RegistryValueData has_any ("powershell", "mshta", "curl", "iwr")
+| project Timestamp, DeviceName, InitiatingProcessAccountName, RegistryValueData
+| order by Timestamp desc

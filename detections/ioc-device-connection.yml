@@ -1,0 +1,21 @@
+title: 'Device connection to a listed phishing host'
+status: untested
+severity: high
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1566.002
+- T1204.001
+tables:
+- DeviceNetworkEvents
+created: '2026-12-21'
+updated: '2026-12-21'
+licensing: |-
+  Needs advanced hunting from Defender for Endpoint Plan 2. Business Premium includes Defender for Business, which Microsoft lists without advanced hunting data, so expect this table to be missing there.
+description: |-
+  A device connected to a host on your list.
+  A ConnectionSuccess row does not prove the page loaded. Network protection decides after the TCP handshake, so a blocked site can still show ConnectionSuccess here. Check DeviceEvents for a SmartScreen or network protection event at the same time.
+  Impacted asset: DeviceId.
+  Create it as a custom detection rule. There is no Timestamp filter because the service applies the lookback. Each rule raises at most 150 alerts per run. The host list is stored in the rule, so edit the rule whenever the list changes.

@@ -1,0 +1,18 @@
+title: 'SmartScreen or network protection action on a listed host'
+status: untested
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1566.002
+- T1204.001
+tables:
+- DeviceEvents
+created: '2026-12-21'
+updated: '2026-12-21'
+licensing: |-
+  Needs advanced hunting from Defender for Endpoint Plan 2. Business Premium includes Defender for Business, which Microsoft lists without advanced hunting data, so expect this table to be missing there.
+description: |-
+  Shows that a control acted on a listed host. Use it to check that a Defender for Endpoint indicator works.
+  ExploitGuardNetworkProtectionAudited means audit mode: the connection was recorded, not blocked. SmartScreenUrlWarning is a warning, which a user may be able to bypass.

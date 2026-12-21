@@ -1,0 +1,12 @@
+// Files matching a listed hash.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+// Replace the placeholder hashes. Leave a list empty with dynamic([]) if you have none of that type.
+let IocSha256 = dynamic(["0000000000000000000000000000000000000000000000000000000000000000"]);
+let IocSha1 = dynamic(["0000000000000000000000000000000000000000"]);
+let IocMd5 = dynamic(["00000000000000000000000000000000"]);
+let lookback = 30d;
+DeviceFileEvents
+| where Timestamp > ago(lookback)
+| where SHA256 in~ (IocSha256) or SHA1 in~ (IocSha1) or MD5 in~ (IocMd5)
+| project Timestamp, DeviceName, ActionType, FileName, FolderPath, SHA1, SHA256, MD5, InitiatingProcessFileName, InitiatingProcessAccountName
+| order by Timestamp desc
