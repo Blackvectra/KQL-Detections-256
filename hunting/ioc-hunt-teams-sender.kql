@@ -1,0 +1,13 @@
+// Teams messages from an account in a listed domain.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+// Replace with your own list, and remove hosts once they expire.
+let IocHosts = dynamic(["bad-domain.example", "login.bad-domain.example"]);
+// Matches a listed host or a subdomain of one, never a parent. For shared hosting, list the full host.
+let IocRegex = strcat(@"(?i)(^|\.)(", replace_string(strcat_array(IocHosts, "|"), ".", @"\."), @")$");
+let lookback = 30d;
+MessageEvents
+| where Timestamp > ago(lookback)
+| extend SenderDomain = tostring(split(SenderEmailAddress, "@")[1])
+| where SenderDomain matches regex IocRegex
+| project Timestamp, SenderEmailAddress, SenderDisplayName, SenderType, RecipientDetails, TeamsMessageId
+| order by Timestamp desc

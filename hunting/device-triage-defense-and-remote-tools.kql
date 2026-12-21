@@ -1,0 +1,12 @@
+// Device triage: defense changes and remote access tools.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+let Device = "DEVICE-NAME"; // start of the device name
+let lookback = 3d;
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| where DeviceName startswith Device
+| where ProcessCommandLine has_any ("advfirewall", "Set-NetFirewallProfile", "Set-MpPreference", "DisableRealtimeMonitoring")
+    or FileName in~ ("AnyDesk.exe", "QuickAssist.exe", "UltraViewer_Desktop.exe", "TeamViewer.exe", "RustDesk.exe")
+    or FileName startswith "ScreenConnect"
+| project Timestamp, FileName, ProcessCommandLine, InitiatingProcessFileName, AccountName
+| order by Timestamp desc

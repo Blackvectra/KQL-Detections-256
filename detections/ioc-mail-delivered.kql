@@ -1,0 +1,10 @@
+// Mail from a listed phishing domain delivered to an inbox.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+// Replace with your own list, and remove hosts once they expire.
+let IocHosts = dynamic(["bad-domain.example", "login.bad-domain.example"]);
+// Matches a listed host or a subdomain of one, never a parent. For shared hosting, list the full host.
+let IocRegex = strcat(@"(?i)(^|\.)(", replace_string(strcat_array(IocHosts, "|"), ".", @"\."), @")$");
+EmailEvents
+| where SenderFromDomain matches regex IocRegex or SenderMailFromDomain matches regex IocRegex
+| where LatestDeliveryLocation in~ ("Inbox/Folder", "Inbox")
+| project Timestamp, ReportId, RecipientEmailAddress, SenderFromAddress, Subject, LatestDeliveryAction, LatestDeliveryLocation, NetworkMessageId

@@ -1,0 +1,16 @@
+// Safe Links clicks to a listed host.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+// Replace with your own list, and remove hosts once they expire.
+let IocHosts = dynamic(["bad-domain.example", "login.bad-domain.example"]);
+// Matches a listed host or a subdomain of one, never a parent. For shared hosting, list the full host.
+let IocRegex = strcat(@"(?i)(^|\.)(", replace_string(strcat_array(IocHosts, "|"), ".", @"\."), @")$");
+let lookback = 30d;
+UrlClickEvents
+| where Timestamp > ago(lookback)
+| extend Chain = todynamic(UrlChain)
+| mv-expand Hop = array_concat(pack_array(Url), iff(gettype(Chain) == "array", Chain, pack_array(tostring(Chain)))) to typeof(string)
+| extend Host = tostring(parse_url(iff(Hop has "://", Hop, strcat("https://", Hop))).Host)
+| where Host matches regex IocRegex
+| summarize arg_max(Timestamp, *) by ReportId
+| project Timestamp, AccountUpn, Workload, ActionType, IsClickedThrough, Url, Host, NetworkMessageId
+| order by Timestamp desc

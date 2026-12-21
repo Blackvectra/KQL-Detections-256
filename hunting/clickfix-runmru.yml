@@ -1,0 +1,18 @@
+title: 'ClickFix: command pasted into the Run dialog'
+status: untested
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1204.004
+- T1059.001
+tables:
+- DeviceRegistryEvents
+created: '2026-12-21'
+updated: '2026-12-21'
+licensing: |-
+  Needs advanced hunting from Defender for Endpoint Plan 2. Business Premium includes Defender for Business, which Microsoft lists without advanced hunting data, so expect this table to be missing there.
+description: |-
+  ClickFix pages tell the user to paste a command into the Windows Run dialog, which records it in the RunMRU registry key. This finds entries naming PowerShell, mshta, curl or iwr.
+  A starting point, not a validated detection. Administrators who use the Run dialog will match. Commands pasted into a terminal instead are not seen.

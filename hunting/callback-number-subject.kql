@@ -1,0 +1,10 @@
+// Callback phishing number in an email subject.
+// Status: UNTESTED on a live tenant. "Failed to resolve table" means not assessed, not clean.
+// Replace with the number to hunt, in each format it might be written.
+let Numbers = dynamic(["555-555-0100", "5555550100", "(555) 555-0100", "555.555.0100"]);
+let lookback = 30d;
+EmailEvents
+| where Timestamp > ago(lookback)
+| where Subject has_any (Numbers)
+| project Timestamp, RecipientEmailAddress, SenderFromAddress, Subject, LatestDeliveryAction, NetworkMessageId
+| order by Timestamp desc
