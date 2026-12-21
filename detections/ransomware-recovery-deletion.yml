@@ -1,0 +1,25 @@
+title: 'Ransomware Precursor: Shadow Copy, Backup or Recovery Deletion'
+id: a88c17ff-a7e6-5ce5-a428-add1508b531f
+version: 2
+status: draft
+severity: high
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1490
+tables:
+- DeviceProcessEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Detects removal of local recovery options ahead of encryption: Volume Shadow Copy deletion or resizing (vssadmin, wmic, WMI from PowerShell including encoded commands), Windows Server Backup catalog deletion (wbadmin), Windows Recovery Environment disablement (bcdedit, reagentc) and USN journal deletion (fsutil).
+
+  Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2). The table is not available on Defender for Endpoint Plan 1 or Defender for Business tenants; "Failed to resolve table" there means not assessed, not clean. Devices protected by a non-Microsoft EDR are not covered.
+
+  Deployment: custom detection rule ready (returns Timestamp, DeviceId, ReportId); recommended frequency every 24 hours. Also usable as an ad-hoc hunt.
+
+  Response: treat any unexplained hit as a likely pre-encryption step. Confirm the initiating process and account, then isolate the device if the activity is not an approved backup task.
+
+  Adapted from the detections.ai Community rule "Ransomware Recovery Inhibition via Built-in Utilities". Not yet validated against a live tenant.

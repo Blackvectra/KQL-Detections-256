@@ -1,0 +1,22 @@
+// Defender XDR: Advanced Hunting Table Availability Check
+// Purpose: lists the advanced hunting tables present in this tenant and their row count for the last
+//   day. Run before deploying detections to confirm which ones this tenant's licensing can support.
+// Output: a table missing from the results is not available here (license or product not onboarded).
+//   A table with Rows = 0 exists but recorded nothing in the window; that is not the same as missing.
+// Type: assessment query; not intended as a custom detection rule.
+// Note: isfuzzy=true lets the union skip missing tables. If the tenant still errors, run
+//   "<Table> | take 1" per table instead.
+union isfuzzy=true
+    (DeviceProcessEvents | where Timestamp > ago(1d) | count | extend TableName = "DeviceProcessEvents", Product = "Defender for Endpoint P2"),
+    (DeviceFileEvents | where Timestamp > ago(1d) | count | extend TableName = "DeviceFileEvents", Product = "Defender for Endpoint P2"),
+    (DeviceNetworkEvents | where Timestamp > ago(1d) | count | extend TableName = "DeviceNetworkEvents", Product = "Defender for Endpoint P2"),
+    (DeviceRegistryEvents | where Timestamp > ago(1d) | count | extend TableName = "DeviceRegistryEvents", Product = "Defender for Endpoint P2"),
+    (DeviceInfo | where Timestamp > ago(1d) | count | extend TableName = "DeviceInfo", Product = "Defender for Endpoint P2"),
+    (DeviceTvmSoftwareVulnerabilities | count | extend TableName = "DeviceTvmSoftwareVulnerabilities", Product = "Defender Vulnerability Management"),
+    (AlertInfo | where Timestamp > ago(1d) | count | extend TableName = "AlertInfo", Product = "Defender XDR"),
+    (AlertEvidence | where Timestamp > ago(1d) | count | extend TableName = "AlertEvidence", Product = "Defender XDR"),
+    (EmailEvents | where Timestamp > ago(1d) | count | extend TableName = "EmailEvents", Product = "Defender for Office 365 P2"),
+    (CloudAppEvents | where Timestamp > ago(1d) | count | extend TableName = "CloudAppEvents", Product = "Defender for Cloud Apps"),
+    (EntraIdSignInEvents | where Timestamp > ago(1d) | count | extend TableName = "EntraIdSignInEvents", Product = "Entra ID P2 via Defender XDR")
+| project TableName, Product, Rows = Count
+| order by TableName asc

@@ -1,0 +1,23 @@
+title: 'Ransomware Impact: Mass File Encryption or Ransom Note Drop'
+id: 44ec5b0d-c9da-52ca-b8e8-d28881d97d3e
+version: 3
+status: draft
+severity: critical
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1486
+tables:
+- DeviceFileEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Detects active encryption: a single process renaming 100 or more files from at least three different extensions to a new extension within five minutes (download, editor and installer temporary extensions excluded), or the same note-like file (README, DECRYPT, HOW_TO_RESTORE and similar) written to 10 or more folders within five minutes outside development and package paths.
+
+  Data source: DeviceFileEvents (Microsoft Defender for Endpoint Plan 2). The table is not available on Defender for Endpoint Plan 1 or Defender for Business tenants; "Failed to resolve table" there means not assessed, not clean. Devices protected by a non-Microsoft EDR are not covered.
+
+  Deployment: custom detection rule ready (returns Timestamp, DeviceId, ReportId from the latest event in each window); recommended frequency every 24 hours, or hourly where the license allows. Thresholds are starting points; tune `allowedProcesses` only after verifying path and signer.
+
+  Response: a hit means encryption may be in progress. Isolate the device immediately, then investigate. On a file server, encryption over SMB from another host appears as the System process; never allowlist System. Thresholds and note pattern tuned by Matthew Levorson 2026-12-12. Not yet validated against a live tenant.

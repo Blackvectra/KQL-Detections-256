@@ -1,0 +1,51 @@
+// Ransomware Impact: Mass File Encryption or Ransom Note Drop
+// MITRE ATT&CK: T1486 Data Encrypted for Impact (Impact)
+// Data source: DeviceFileEvents (Microsoft Defender for Endpoint Plan 2)
+// Licensing: not available on Defender for Endpoint P1 or Defender for Business. A "Failed to resolve
+//   table" error means this tenant was not assessed; it is not a clean result.
+// Coverage: devices onboarded to Defender for Endpoint only. Zero rows means no matching activity was
+//   recorded, not that the environment is safe.
+// Deployment: custom detection rule ready (Timestamp, DeviceId, ReportId); run every 24 hours or more often.
+// Response: a hit means encryption may be in progress. Isolate the device first, then investigate.
+// Tuning: thresholds are starting points; raise them only if a verified sync or build tool trips them.
+let lookback = 1d;
+let window = 5m;
+let renameThreshold = 100;    // files renamed by one process in one window
+let noteFolderThreshold = 10; // folders receiving the same note-like file in one window
+// Extensions produced by downloads, editors and installers; not encryption.
+let benignNewExt = dynamic(["tmp", "temp", "crdownload", "part", "partial", "download", "opdownload", "swp", "lock"]);
+// Approved backup, sync or build agents. Verify path and signer before adding a name.
+// Never add "System": encryption over SMB from another host is recorded as System on the file server.
+let allowedProcesses = dynamic([]);
+// Development and package folders legitimately contain README and how-to files.
+let benignNotePaths = dynamic(["\\node_modules\\", "\\.git\\", "\\site-packages\\", "\\WinSxS\\", "\\Program Files", "\\vendor\\", "\\.nuget\\"]);
+let Renames = DeviceFileEvents
+    | where Timestamp > ago(lookback) and ActionType == "FileRenamed"
+    | where InitiatingProcessFileName !in~ (allowedProcesses)
+    | extend NewExt = tolower(extract(@"\.([^.\\]{1,16})$", 1, FileName)),
+             OldExt = tolower(extract(@"\.([^.\\]{1,16})$", 1, PreviousFileName))
+    | where isnotempty(NewExt) and NewExt != OldExt and NewExt !in (benignNewExt)
+    | summarize arg_max(Timestamp, DeviceId, ReportId), Files = count(), OldExtensions = dcount(OldExt),
+        NewExtensions = make_set(NewExt, 5), Sample = make_set(FileName, 5),
+        Account = any(InitiatingProcessAccountName), Command = any(InitiatingProcessCommandLine)
+        by DeviceName, InitiatingProcessFileName, WindowStart = bin(Timestamp, window)
+    // Many source extensions converging on one new extension indicates encryption, not one app's temp files.
+    | where Files >= renameThreshold and OldExtensions >= 3
+    | extend Signal = "Mass rename to a new extension";
+let Notes = DeviceFileEvents
+    | where Timestamp > ago(lookback) and ActionType == "FileCreated"
+    | where InitiatingProcessFileName !in~ (allowedProcesses)
+    | where not(FolderPath has_any (benignNotePaths))
+    // Bare README names are kept: many families name their note README (Akira, LockBit, INC, Black Basta,
+    // Medusa READ_ME). The folder-count threshold is what removes ordinary README files.
+    | where FileName matches regex @"(?i)(ransom|read[ _-]?me|decrypt|restore|recover|how[ _-]?to|unlock|files[ _-]?(are[ _-]?)?(encrypted|locked))[^\\]*\.(txt|html?|hta|rtf)$"
+    | summarize arg_max(Timestamp, DeviceId, ReportId), Files = count(), Folders = dcount(FolderPath),
+        Sample = make_set(FileName, 5), Account = any(InitiatingProcessAccountName),
+        Command = any(InitiatingProcessCommandLine)
+        by DeviceName, InitiatingProcessFileName, NoteName = tolower(FileName), WindowStart = bin(Timestamp, window)
+    | where Folders >= noteFolderThreshold
+    | extend Signal = "Same note-like file in many folders";
+union Renames, Notes
+| project Timestamp, WindowStart, DeviceName, Signal, InitiatingProcessFileName, Files, OldExtensions,
+    NewExtensions, NoteName, Folders, Sample, Account, Command, DeviceId, ReportId
+| order by Timestamp desc

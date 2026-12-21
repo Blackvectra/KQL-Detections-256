@@ -1,0 +1,25 @@
+// Oracle December 2026 CPU exposure sweep. TVM tables only (works on Defender for Business / MDE P1).
+// Run per tenant, or across tenants in Defender multitenant management (mto.security.microsoft.com).
+// Flags by inventory (works before TVM maps the CVEs) AND by CVE mapping (once TVM has it).
+let CpuDec2026Cves = dynamic([
+    // Oracle Database Server: 127507 = Oracle24Shell (no auth, 9.8)
+    "CVE-2026-127507", "CVE-2026-127506", "CVE-2026-127508",
+    // Oracle VM VirtualBox 7.2.22
+    "CVE-2026-127411", "CVE-2026-127412", "CVE-2026-127413", "CVE-2026-127414", "CVE-2026-127420",
+    "CVE-2026-127421", "CVE-2026-127422", "CVE-2026-127423", "CVE-2026-127425", "CVE-2026-127426",
+    "CVE-2026-127427", "CVE-2026-127572", "CVE-2026-127573", "CVE-2026-127584", "CVE-2026-127585"]);
+let CveHits = DeviceTvmSoftwareVulnerabilities
+    | where CveId in (CpuDec2026Cves)
+    | summarize CpuCves = make_set(CveId) by DeviceId, SoftwareName, SoftwareVersion;
+DeviceTvmSoftwareInventory
+| where SoftwareVendor has "oracle"
+| extend Major = toint(tostring(split(SoftwareVersion, ".")[0]))
+| extend Finding = case(
+    SoftwareName has "database" or SoftwareName has "express_edition", "Oracle Database installed - check Dec 2026 CPU (Oracle24Shell)",
+    SoftwareName has "virtualbox" and SoftwareVersion startswith "7.2.22", "VirtualBox 7.2.22 - patched in Dec 2026 CPU",
+    SoftwareName in~ ("jre", "jdk", "jre_bundled") and Major < 8, "Java older than 8 - end of support",
+    "")
+| join kind=leftouter CveHits on DeviceId, SoftwareName, SoftwareVersion
+| where isnotempty(Finding) or array_length(CpuCves) > 0
+| project DeviceName, OSPlatform, SoftwareVendor, SoftwareName, SoftwareVersion, Finding, CpuCves
+| order by Finding asc, DeviceName asc

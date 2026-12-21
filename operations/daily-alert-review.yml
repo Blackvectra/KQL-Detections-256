@@ -1,0 +1,22 @@
+title: 'Defender XDR: Daily Alert Review for Ticket Reconciliation'
+id: 7480cf18-5907-5c57-9d89-9451bc053c83
+version: 2
+status: draft
+severity: low
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack: []
+tables:
+- AlertInfo
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Lists every Microsoft Defender XDR alert raised in the last 24 hours, highest severity first, so each can be matched against incident notification emails and PSA tickets.
+
+  How to use: an alert with no matching ticket or email indicates a notification gap (email rule, severity filter or PSA integration). A ransomware detection hit with no corresponding alert indicates a detection gap.
+
+  Data source: AlertInfo (Defender XDR advanced hunting). Where the table does not resolve, use Incidents & alerts in the Defender portal, or the multitenant view at mto.security.microsoft.com for all tenants at once.
+
+  Review query, not a detection; do not deploy as a custom rule (it would alert on alerts). Not yet validated against a live tenant.

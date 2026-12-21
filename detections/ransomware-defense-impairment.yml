@@ -1,0 +1,28 @@
+title: 'Ransomware Precursor: Defender Disabled or Event Logs Cleared'
+id: 21f30659-a9f4-5286-bc36-18585e1a688b
+version: 2
+status: draft
+severity: high
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1685
+- T1685.001
+- T1685.005
+- T1688
+tables:
+- DeviceProcessEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Detects security tooling being impaired before encryption: Microsoft Defender Antivirus protections disabled or exclusions added through PowerShell or the registry, signatures removed (MpCmdRun), security services stopped or disabled, Windows event logs or audit policy cleared, and Safe Mode boot configured.
+
+  Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2). The table is not available on Defender for Endpoint Plan 1 or Defender for Business tenants; "Failed to resolve table" there means not assessed, not clean. Devices protected by a non-Microsoft EDR are not covered.
+
+  Deployment: custom detection rule ready (returns Timestamp, DeviceId, ReportId); recommended frequency every 24 hours.
+
+  Response: confirm whether the change came from an approved management channel (Intune, Group Policy, RMM). An exclusion or protection change nobody on the team made should be treated as active compromise.
+
+  ATT&CK IDs follow Enterprise v19 (Defense Impairment tactic). Not yet validated against a live tenant.

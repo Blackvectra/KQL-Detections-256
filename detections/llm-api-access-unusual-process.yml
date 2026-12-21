@@ -1,0 +1,27 @@
+title: 'AI Abuse: LLM API Access from a Script or Unusual Process'
+id: 5bef1d54-a639-5e5c-b6b8-55328a33b4ec
+version: 1
+status: draft
+severity: medium
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1102
+- T1071.001
+- T1059
+tables:
+- DeviceNetworkEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Detects connections to public large language model APIs (OpenAI, Azure OpenAI, Anthropic, Google Gemini, Hugging Face, DeepSeek, Mistral, Groq, OpenRouter, Together) or to a local Ollama server, made by a script interpreter, a living-off-the-land binary, or an executable running from a user-writable folder. Browsers and installed AI desktop apps are not flagged.
+
+  Why it matters: malware has started using LLMs at run time to generate commands or encryption code, so it carries no static payload to signature. Public examples include LameHug (APT28, Hugging Face API, 2025) and the PromptLock ransomware proof of concept (local model through the Ollama API, 2025). The same pattern also surfaces staff scripts sending company data to unapproved AI services.
+
+  Data source: DeviceNetworkEvents (Microsoft Defender for Endpoint Plan 2). Not available on Defender for Endpoint Plan 1 or Defender for Business tenants; "Failed to resolve table" there means not assessed, not clean. RemoteUrl is only populated when Defender can see the host name; a connection without it is missed.
+
+  Deployment: custom detection rule ready (returns Timestamp, DeviceId, ReportId); recommended frequency every 24 hours. Expect developer and automation noise on first run; add approved tools to `approvedProcesses` after verifying path and signer.
+
+  Response: identify the script or binary and what started it. An unknown executable from AppData, Temp or ProgramData calling an LLM API should be treated as possible malware: isolate and collect the file. Not yet validated against a live tenant.

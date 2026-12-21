@@ -1,0 +1,23 @@
+title: 'Vulnerability Management: Oracle Dec 2026 CPU Exposure (Oracle24Shell, VirtualBox, EOL Java)'
+id: 034c7d46-9d67-50db-8f7f-5b465593def3
+version: 1
+status: draft
+severity: high
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack: []
+tables:
+- DeviceTvmSoftwareInventory
+- DeviceTvmSoftwareVulnerabilities
+created: '2026-12-16'
+updated: '2026-12-16'
+description: |-
+  Finds devices exposed to the Oracle December 2026 Critical Security Patch Update: Oracle Database installs (CVE-2026-127507 "Oracle24Shell", pre-auth RCE in XML DB, 9.8; plus CVE-2026-127506 and CVE-2026-127508), Oracle VM VirtualBox 7.2.22 (15 CVEs, max 8.6), and end-of-support Java (major version below 8) as a hygiene finding.
+
+  Two ways a row appears: (1) inventory rules, which work before Defender TVM maps the new CVEs; (2) a CVE match in DeviceTvmSoftwareVulnerabilities once TVM has mapped them.
+
+  Affected Oracle Database versions (Oracle risk matrix): 127507 19.3-19.32, 21.3-21.24, 23.4.0-23.26.3; 127506 19.3-19.33, 21.3-21.24, 23.4.0-23.26.4; 127508 23.4.0-23.26.4. Client-only Oracle software (Instant Client, SQL Developer, Java) is not affected by the DB CVEs.
+
+  Limits: covers Defender-onboarded devices only (not Cortex-managed devices). How TVM names Oracle Database is not confirmed, so the Oracle DB rule matches broadly ("database"/"express_edition"); review hits. No rows = no Oracle software flagged on onboarded devices, not proof the fleet is clean. Untested as of 2026-12-16.

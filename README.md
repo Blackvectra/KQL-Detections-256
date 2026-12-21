@@ -1,0 +1,74 @@
+# KQL Detections
+
+Microsoft Defender XDR detections, exposure queries and operational checks by Matthew Levorson.
+
+> **Status:** these are drafts. Only *CVE Exposure and Fix List* is recorded as tested on a live tenant
+> (2026-12-14). Review and test everything else before you rely on it.
+
+## Contents
+
+### Detections
+
+| Query | Severity | ATT&CK | Tables |
+|---|---|---|---|
+| [Mass file encryption or ransom note drop](detections/ransomware-mass-encryption-or-note.kql) | Critical | T1486 | `DeviceFileEvents` |
+| [Shadow copy, backup or recovery deletion](detections/ransomware-recovery-deletion.kql) | High | T1490 | `DeviceProcessEvents` |
+| [Defender disabled or event logs cleared](detections/ransomware-defense-impairment.kql) | High | T1685, T1685.001, T1685.005, T1688 | `DeviceProcessEvents` |
+| [LSASS, SAM or NTDS credential dumping](detections/ransomware-credential-dumping.kql) | High | T1003.001, T1003.002, T1003.003 | `DeviceProcessEvents` |
+| [First-seen remote access tool](detections/ransomware-first-seen-remote-access-tool.kql) | Medium | T1219.002 | `DeviceProcessEvents` |
+| [Data exfiltration tool execution](detections/ransomware-exfiltration-tool.kql) | Medium | T1567.002, T1048 | `DeviceProcessEvents` |
+| [LLM API access from a script or unusual process](detections/llm-api-access-unusual-process.kql) | Medium | T1102, T1071.001, T1059 | `DeviceNetworkEvents` |
+| [Nightmare-Eclipse LPE tools and BeigeBurrow agent](detections/nightmare-eclipse-beigeburrow.kql) | High | T1068, T1572, T1071, T1059.003, T1685 | `DeviceProcessEvents`, `DeviceNetworkEvents`, `DeviceFileEvents`, `DeviceEvents` |
+
+### Exposure queries
+
+These read Defender Vulnerability Management tables, which have no `Timestamp` or `ReportId`, so they
+cannot run as custom detection rules.
+
+| Query | Severity | Use |
+|---|---|---|
+| [CVE exposure and fix list](exposure/cve-exposure-and-fix-list.kql) | Medium | Devices exposed to chosen CVEs, or a sweep above a CVSS floor |
+| [CVE exposure by update and OS build](exposure/cve-exposure-by-update-and-build.kql) | Medium | Whether one CVE is a single patch-policy problem or many separate fixes |
+| [Daily exploitable CVE sweep](exposure/daily-exploitable-cve-sweep.kql) | High | Every open CVE with a public exploit |
+| [Oracle December 2026 CPU exposure](exposure/oracle-dec-2026-cpu-exposure.kql) | High | Oracle Database, VirtualBox and end-of-support Java |
+
+### Operational checks
+
+| Query | Use |
+|---|---|
+| [Advanced hunting table availability](operations/table-availability-check.kql) | Run first: which tables this tenant has |
+| [Daily alert review](operations/daily-alert-review.kql) | Match the last 24 hours of alerts to emails and tickets |
+
+## Layout
+
+Each query is a pair of files with the same name:
+
+- `.kql`: the query, ready to paste into advanced hunting.
+- `.yml`: title, severity, ATT&CK IDs, tables, author, version, and the full description with deployment,
+  tuning and response notes. `id` and `version` refer to the source draft on detections.ai.
+
+## Using a query
+
+1. In the Defender portal, open **Hunting > Advanced hunting** and run the table availability check.
+2. Read the query's `.yml` and set the values at the top of the `.kql`, such as `TargetCves`, `sanctioned`
+   or `allowedProcesses`.
+3. Run it and review the results for known benign activity.
+4. For files in `detections/`, create a custom detection rule once the noise is acceptable.
+
+## Reading the results
+
+- **"Failed to resolve table" means not assessed, not clean.** The tenant lacks the license or product.
+- **Zero rows is not proof of absence.** Only devices onboarded to Defender are covered.
+- License notes in each file reflect the author's understanding when it was written. The availability check
+  shows what a given tenant actually has.
+
+## Contributing rules
+
+Keep this repository free of client data: no tenant IDs, client names, hostnames, user accounts or
+client-specific allowlists. Keep tuned values in the client's own tenant.
+
+## Credits
+
+- *Shadow copy, backup or recovery deletion* is adapted from the detections.ai Community rule
+  "Ransomware Recovery Inhibition via Built-in Utilities".
+- *Nightmare-Eclipse LPE tools and BeigeBurrow agent* is credited to detections.ai.

@@ -1,0 +1,24 @@
+title: 'Ransomware Precursor: Data Exfiltration Tool Execution'
+id: 6b8c4b3d-f1e8-5a21-b0c7-d134072f06d0
+version: 2
+status: draft
+severity: medium
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1567.002
+- T1048
+tables:
+- DeviceProcessEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Detects bulk transfer tools commonly used to steal data before encryption (double extortion): rclone (including renamed copies), MEGAcmd or MEGAsync, restic, scripted WinSCP sessions and curl file uploads.
+
+  Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2). The table is not available on Defender for Endpoint Plan 1 or Defender for Business tenants; "Failed to resolve table" there means not assessed, not clean. Devices protected by a non-Microsoft EDR are not covered.
+
+  Deployment: custom detection rule ready (returns Timestamp, DeviceId, ReportId); recommended frequency every 24 hours.
+
+  Response: identify the destination (remote name, host or bucket) in the command line and the account that ran it. Unapproved transfers should be treated as potential data theft and scoped with network and file activity on the same device. Not yet validated against a live tenant.

@@ -1,0 +1,25 @@
+title: 'Ransomware Precursor: First-Seen Remote Access Tool'
+id: 507dfe0a-02e2-5252-81cc-42bf2dfaf4b6
+version: 2
+status: draft
+severity: medium
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1219.002
+tables:
+- DeviceProcessEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Detects a remote access or tunneling tool (AnyDesk, TeamViewer, ScreenConnect, Atera, Splashtop, NetSupport, RustDesk, MeshCentral, ngrok, Cloudflare Tunnel, Tailscale and others) running on a device for the first time in 30 days. Ransomware operators commonly install legitimate remote tools for persistent hands-on access. Matching uses file, original file, company and product name, so renamed binaries are still identified.
+
+  Before use: add the tool labels the organization runs on purpose to the `sanctioned` list (for example "ScreenConnect"), so only unexpected tools are reported.
+
+  Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2). The table is not available on Defender for Endpoint Plan 1 or Defender for Business tenants; "Failed to resolve table" there means not assessed, not clean.
+
+  Deployment: custom detection rule ready (returns Timestamp, DeviceId, ReportId from the most recent execution); recommended frequency every 24 hours.
+
+  Response: confirm with the device owner and service desk whether the tool was requested. Unapproved remote access software should be removed and the installing account reviewed. Not yet validated against a live tenant.

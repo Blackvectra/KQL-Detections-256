@@ -1,0 +1,29 @@
+// Ransomware Precursor: Data Exfiltration Tool Execution
+// MITRE ATT&CK: T1567.002 Exfiltration to Cloud Storage; T1048 Exfiltration Over Alternative Protocol
+// Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2)
+// Licensing: not available on Defender for Endpoint P1 or Defender for Business. A "Failed to resolve
+//   table" error means this tenant was not assessed; it is not a clean result.
+// Coverage: devices onboarded to Defender for Endpoint only. Zero rows means no matching activity was
+//   recorded, not that the environment is safe.
+// Deployment: custom detection rule ready (Timestamp, DeviceId, ReportId); run every 24 hours.
+// Matching includes the original file name, so a renamed rclone is still identified.
+// Known benign activity: approved backup or sync jobs. Verify the account, parent process and the
+//   destination named in the command line.
+// Reconciliation: a result with no corresponding Defender incident or service ticket indicates a
+//   notification gap.
+let lookback = 1d;
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| extend Orig = tolower(coalesce(ProcessVersionInfoOriginalFileName, FileName))
+| extend Cmd = tolower(ProcessCommandLine)
+| extend Tool = case(
+    Orig == "rclone.exe" or (Cmd contains "rclone" and Cmd matches regex @"\b(copy|sync|move)\b"), "rclone",
+    Orig has_any ("megacmd", "megasync", "megacmdserver") or Cmd contains "mega-put", "MEGA",
+    Orig == "restic.exe", "restic",
+    Orig == "winscp.com" or (Orig == "winscp.exe" and (Cmd contains "/script" or Cmd contains "/command")), "WinSCP (scripted)",
+    Orig == "curl.exe" and (ProcessCommandLine matches regex @"\s-T\s" or Cmd contains "--upload-file"), "curl upload",
+    "")
+| where isnotempty(Tool)
+| project Timestamp, DeviceName, Tool, AccountName, ProcessCommandLine,
+    InitiatingProcessFileName, InitiatingProcessCommandLine, FolderPath, DeviceId, ReportId
+| order by Timestamp desc

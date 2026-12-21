@@ -1,0 +1,37 @@
+// Ransomware Precursor: Defender Disabled or Event Logs Cleared
+// MITRE ATT&CK (Enterprise v19): T1685 Disable or Modify Tools; T1685.001 Disable or Modify Windows
+//   Event Log; T1685.005 Clear Windows Event Logs (Defense Impairment); T1688 Safe Mode Boot
+// Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2)
+// Licensing: not available on Defender for Endpoint P1 or Defender for Business. A "Failed to resolve
+//   table" error means this tenant was not assessed; it is not a clean result.
+// Coverage: devices onboarded to Defender for Endpoint only. Zero rows means no matching activity was
+//   recorded, not that the environment is safe.
+// Deployment: custom detection rule ready (Timestamp, DeviceId, ReportId); run every 24 hours.
+// Known benign activity: Intune, Group Policy or the RMM agent applying an approved exclusion. Check
+//   the initiating process (e.g. IntuneManagementExtension, RMM agent) before escalating.
+// Reconciliation: a result with no corresponding Defender incident or service ticket indicates a
+//   notification gap.
+let lookback = 1d;
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| extend Orig = tolower(coalesce(ProcessVersionInfoOriginalFileName, FileName))
+// Decode encoded PowerShell so obfuscated Set-MpPreference calls still match.
+| extend Enc = extract(@"(?i)\s-e[a-z]*\s+([A-Za-z0-9+/=]{20,})", 1, ProcessCommandLine)
+| extend Cmd = tolower(strcat(ProcessCommandLine, " ", replace_regex(base64_decode_tostring(Enc), @"\x00", "")))
+| extend Technique = case(
+    (Cmd contains "set-mppreference" or Cmd contains "add-mppreference")
+        and Cmd matches regex @"-disable(realtimemonitoring|behaviormonitoring|ioavprotection|scriptscanning|blockatfirstseen|intrusionpreventionsystem)\b", "Defender protection disabled (PowerShell)",
+    Cmd contains "add-mppreference" and Cmd matches regex @"-exclusion(path|process|extension|ipaddress)\b", "Defender exclusion added (PowerShell)",
+    Orig == "mpcmdrun.exe" and Cmd contains "-removedefinitions", "Defender signatures removed (MpCmdRun)",
+    Orig in ("sc.exe", "net.exe", "net1.exe") and Cmd matches regex @"\b(windefend|wdnissvc|sense|wscsvc|mpssvc)\b"
+        and Cmd matches regex @"\b(stop|delete|disabled)\b", "Security service stopped or disabled",
+    Orig == "reg.exe" and Cmd contains @"\windows defender" and Cmd matches regex @"(disableantispyware|disablerealtimemonitoring|\\exclusions\\)", "Defender registry setting changed (reg.exe)",
+    Orig == "wevtutil.exe" and Cmd matches regex @"\s(cl|clear-log)\s", "Event log cleared (wevtutil)",
+    Cmd contains "clear-eventlog" or Cmd contains "remove-eventlog", "Event log cleared (PowerShell)",
+    Orig == "auditpol.exe" and (Cmd contains "/clear" or Cmd contains "/remove"), "Audit policy cleared (auditpol)",
+    Orig == "bcdedit.exe" and Cmd contains "safeboot" and Cmd !contains "deletevalue", "Safe Mode boot configured (bcdedit)",
+    "")
+| where isnotempty(Technique)
+| project Timestamp, DeviceName, Technique, AccountName, ProcessCommandLine,
+    InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessParentFileName, DeviceId, ReportId
+| order by Timestamp desc

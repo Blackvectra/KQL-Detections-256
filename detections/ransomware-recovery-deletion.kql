@@ -1,0 +1,36 @@
+// Ransomware Precursor: Shadow Copy, Backup or Recovery Deletion
+// MITRE ATT&CK: T1490 Inhibit System Recovery (Impact)
+// Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2)
+// Licensing: not available on Defender for Endpoint P1 or Defender for Business. A "Failed to resolve
+//   table" error means this tenant was not assessed; it is not a clean result.
+// Coverage: devices onboarded to Defender for Endpoint only. Zero rows means no matching activity was
+//   recorded, not that the environment is safe.
+// Deployment: custom detection rule ready (Timestamp, DeviceId, ReportId); run every 24 hours.
+// Known benign activity: Azure Backup (MARS) agent pruning with "wbadmin -version" (excluded below);
+//   administrators resizing shadow storage. Review the parent process and account before escalating.
+// Reconciliation: a result with no corresponding Defender incident or service ticket indicates a
+//   notification gap.
+let lookback = 1d; // use 30d once for an initial baseline
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| extend Orig = tolower(coalesce(ProcessVersionInfoOriginalFileName, FileName))
+// Decode encoded PowerShell so an obfuscated "Win32_ShadowCopy Delete" still matches.
+| extend Enc = extract(@"(?i)\s-e[a-z]*\s+([A-Za-z0-9+/=]{20,})", 1, ProcessCommandLine)
+| extend Cmd = tolower(strcat(ProcessCommandLine, " ", replace_regex(base64_decode_tostring(Enc), @"\x00", "")))
+| extend Technique = case(
+    Orig == "vssadmin.exe" and Cmd contains "delete" and Cmd contains "shadows", "Shadow copies deleted (vssadmin)",
+    Orig == "vssadmin.exe" and Cmd contains "resize" and Cmd contains "shadowstorage", "Shadow storage reduced (vssadmin)",
+    Orig == "wmic.exe" and Cmd contains "shadowcopy" and Cmd contains "delete", "Shadow copies deleted (wmic)",
+    Cmd contains "win32_shadowcopy" and (Cmd contains "delete" or Cmd contains "remove-ciminstance" or Cmd contains "remove-wmiobject"), "Shadow copies deleted (WMI via script)",
+    Orig == "wbadmin.exe" and Cmd contains "delete" and (Cmd contains "catalog" or Cmd contains "systemstatebackup" or Cmd contains "backup"), "Backups deleted (wbadmin)",
+    Orig == "bcdedit.exe" and Cmd matches regex @"recoveryenabled\W+(no|off|false|0)\b", "Windows recovery disabled (bcdedit)",
+    Orig == "bcdedit.exe" and Cmd contains "bootstatuspolicy" and Cmd contains "ignoreallfailures", "Boot failure recovery suppressed (bcdedit)",
+    Orig == "reagentc.exe" and Cmd contains "/disable", "Windows Recovery Environment disabled (reagentc)",
+    Orig == "fsutil.exe" and Cmd contains "usn" and Cmd contains "deletejournal", "USN journal deleted (fsutil)",
+    "")
+| where isnotempty(Technique)
+| where not(Orig == "wbadmin.exe" and ProcessCommandLine has "-version:"
+    and InitiatingProcessFolderPath =~ @"c:\program files\microsoft azure recovery services agent\bin\cbengine.exe")
+| project Timestamp, DeviceName, Technique, AccountName, ProcessCommandLine,
+    InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessParentFileName, DeviceId, ReportId
+| order by Timestamp desc

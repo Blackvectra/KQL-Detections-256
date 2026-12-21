@@ -1,0 +1,25 @@
+title: Nightmare-Eclipse LPE tools and BeigeBurrow agent (Defender for Business)
+id: b2888890-47a6-546c-a848-3a367b1661fa
+version: 3
+status: draft
+severity: high
+author: detections.ai
+language: kql
+platforms:
+- windows
+mitre_attack:
+- T1068
+- T1572
+- T1071
+- T1059.003
+- T1685
+tables:
+- DeviceEvents
+- DeviceFileEvents
+- DeviceNetworkEvents
+- DeviceProcessEvents
+created: '2026-12-11'
+updated: '2026-12-11'
+description: Detects execution of tools and indicators associated with Nightmare-Eclipse, RedSun, UnDefend, and
+  BeigeBurrow campaigns, including specific process names executed from user directories, known agent command lines,
+  C2 domain connections, and known file hashes.

@@ -1,0 +1,55 @@
+// Nightmare-Eclipse (BlueHammer CVE-2026-33825, RedSun, UnDefend) and BeigeBurrow detection
+// Scope: IOC sweep for the reported campaign. All indicators are easily changed by the actor.
+// Requires endpoints onboarded to Microsoft Defender (Device* tables). Zero rows on a non-onboarded tenant is not a clean result.
+// Advanced hunting and custom detection availability on plain Microsoft 365 Business Premium is unconfirmed: verify in the target tenant.
+// Can be saved as a custom detection rule with a 1h or 24h frequency (not NRT: union is not supported there).
+// No Timestamp lookback filter is applied: custom detection rules apply their own lookback. For ad-hoc hunting, add a Timestamp > ago(7d) filter to each branch if desired.
+// MITRE ATT&CK: T1068, T1572, T1071, T1059.003, T1685
+// False positives: z.exe is a generic name and may be legitimate; review the path and hash before escalating.
+let poc_names = dynamic(["FunnyApp.exe", "RedSun.exe", "undef.exe", "z.exe"]);
+let c2_domain = "staybud.dpdns.org";
+let beige_hash = "a2b6c7a9c4490df70de3cdbfa5fc801a3e1cf6a872749259487e354de2876b7c";
+union
+(
+    // Known PoC file names run from a user's Pictures or Downloads folder
+    DeviceProcessEvents
+    | where FileName in~ (poc_names)
+    | where FolderPath matches regex @"(?i)^[a-z]:\\Users\\[^\\]+\\(Pictures|Downloads)\\"
+    | project Timestamp, DeviceId, DeviceName, ReportId, AccountName, FileName, FolderPath, ProcessCommandLine, SHA256, RemoteUrl = "", RemoteIP = "", DetectionType = "PoC tool executed from Pictures/Downloads"
+),
+(
+    // BeigeBurrow agent command line. Flags are anchored on whitespace so hyphenated
+    // hostnames (sql-server01) and other flags (--server, --hide-console) do not match.
+    // Limitation: a renamed agent.exe will not match this branch.
+    DeviceProcessEvents
+    | where ProcessCommandLine contains "agent.exe"
+        and ProcessCommandLine matches regex @"(?i)\s-server\s"
+        and ProcessCommandLine matches regex @"(?i)\s-hide(\s|$)"
+    | project Timestamp, DeviceId, DeviceName, ReportId, AccountName, FileName, FolderPath, ProcessCommandLine, SHA256, RemoteUrl = "", RemoteIP = "", DetectionType = "BeigeBurrow agent command line"
+),
+(
+    // Outbound connection to the C2 domain
+    DeviceNetworkEvents
+    | where RemoteUrl has c2_domain
+    | project Timestamp, DeviceId, DeviceName, ReportId, AccountName = InitiatingProcessAccountName, FileName = InitiatingProcessFileName, FolderPath = InitiatingProcessFolderPath, ProcessCommandLine = InitiatingProcessCommandLine, SHA256 = InitiatingProcessSHA256, RemoteUrl, RemoteIP, DetectionType = "Connection to BeigeBurrow C2 domain"
+),
+(
+    // DNS lookup of the C2 domain: catches devices whose connection was blocked
+    DeviceEvents
+    | where ActionType == "DnsQueryResponse"
+    | extend DnsQuery = tostring(parse_json(AdditionalFields).DnsQueryString)
+    | where DnsQuery has c2_domain
+    | project Timestamp, DeviceId, DeviceName, ReportId, AccountName = InitiatingProcessAccountName, FileName = InitiatingProcessFileName, FolderPath = InitiatingProcessFolderPath, ProcessCommandLine = InitiatingProcessCommandLine, SHA256 = InitiatingProcessSHA256, RemoteUrl = DnsQuery, RemoteIP = "", DetectionType = "DNS lookup of BeigeBurrow C2 domain"
+),
+(
+    // Known BeigeBurrow hash executed
+    DeviceProcessEvents
+    | where SHA256 == beige_hash
+    | project Timestamp, DeviceId, DeviceName, ReportId, AccountName, FileName, FolderPath, ProcessCommandLine, SHA256, RemoteUrl = "", RemoteIP = "", DetectionType = "BeigeBurrow known SHA256 executed"
+),
+(
+    // Known BeigeBurrow hash written to disk
+    DeviceFileEvents
+    | where SHA256 == beige_hash
+    | project Timestamp, DeviceId, DeviceName, ReportId, AccountName = InitiatingProcessAccountName, FileName, FolderPath, ProcessCommandLine = InitiatingProcessCommandLine, SHA256, RemoteUrl = "", RemoteIP = "", DetectionType = "BeigeBurrow known SHA256 file written"
+)

@@ -1,0 +1,15 @@
+// Defender XDR: Daily Alert Review for Ticket Reconciliation
+// Purpose: every Defender XDR alert from the last 24 hours, highest severity first, to match against
+//   incident notification emails and PSA tickets.
+// Data source: AlertInfo (Defender XDR advanced hunting). If the table does not resolve, use
+//   Incidents & alerts in the portal or the multitenant view (mto.security.microsoft.com).
+// Interpretation: an alert with no matching ticket is a notification gap; a ransomware detection hit
+//   with no alert here is a detection gap.
+// Type: review query; not intended as a custom detection rule.
+let lookback = 1d;
+AlertInfo
+| where Timestamp > ago(lookback)
+| extend SevRank = case(Severity == "High", 1, Severity == "Medium", 2, Severity == "Low", 3, 4)
+| project Timestamp, Severity, Title, Category, ServiceSource, DetectionSource, AttackTechniques, AlertId, SevRank
+| order by SevRank asc, Timestamp desc
+| project-away SevRank

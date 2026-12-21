@@ -1,0 +1,45 @@
+// Ransomware Precursor: First-Seen Remote Access Tool
+// MITRE ATT&CK: T1219.002 Remote Access Tools: Remote Desktop Software (Command and Control)
+// Data source: DeviceProcessEvents (Microsoft Defender for Endpoint Plan 2)
+// Licensing: not available on Defender for Endpoint P1 or Defender for Business. A "Failed to resolve
+//   table" error means this tenant was not assessed; it is not a clean result.
+// Coverage: devices onboarded to Defender for Endpoint only. Zero rows means no matching activity was
+//   recorded, not that the environment is safe.
+// Deployment: custom detection rule ready (Timestamp, DeviceId, ReportId); run every 24 hours.
+// Configuration: `sanctioned` holds Tool labels from the case() list below that the organization runs
+//   on purpose (e.g. "ScreenConnect"). Labels, not process names. Empty = report every tool.
+// Reconciliation: a result with no corresponding Defender incident or service ticket indicates a
+//   notification gap.
+let lookback = 1d;
+let baseline = 30d; // maximum advanced hunting retention
+let sanctioned = dynamic([]); // e.g. dynamic(["ScreenConnect"])
+DeviceProcessEvents
+| where Timestamp > ago(baseline)
+| extend Id = tolower(strcat(FileName, " ", ProcessVersionInfoOriginalFileName, " ", ProcessVersionInfoCompanyName, " ", ProcessVersionInfoProductName))
+| extend Tool = case(
+    Id contains "anydesk", "AnyDesk",
+    Id contains "teamviewer", "TeamViewer",
+    Id contains "screenconnect", "ScreenConnect",
+    Id contains "atera", "Atera",
+    Id contains "splashtop", "Splashtop",
+    Id contains "netsupport" or Id contains "client32.exe", "NetSupport",
+    Id contains "action1", "Action1",
+    Id contains "meshagent" or Id contains "meshcentral", "MeshCentral",
+    Id contains "rustdesk", "RustDesk",
+    Id contains "simplehelp", "SimpleHelp",
+    Id contains "tacticalrmm", "Tactical RMM",
+    Id contains "remote utilities" or Id contains "rutserv", "Remote Utilities",
+    Id contains "dwagent" or Id contains "dwservice", "DWService",
+    Id contains "zoho assist", "Zoho Assist",
+    Id contains "ngrok", "ngrok",
+    Id contains "cloudflared", "Cloudflare Tunnel",
+    Id contains "tailscale", "Tailscale",
+    Id contains "zerotier", "ZeroTier",
+    "")
+| where isnotempty(Tool) and Tool !in~ (sanctioned)
+| summarize arg_max(Timestamp, DeviceId, ReportId), FirstSeen = min(Timestamp), Runs = count(),
+    Paths = make_set(FolderPath, 5), Parents = make_set(InitiatingProcessFileName, 5), Accounts = make_set(AccountName, 5)
+    by DeviceName, Tool
+| where FirstSeen > ago(lookback)
+| project Timestamp, FirstSeen, DeviceName, Tool, Runs, Paths, Parents, Accounts, DeviceId, ReportId
+| order by FirstSeen desc

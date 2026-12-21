@@ -1,0 +1,30 @@
+title: 'Defender XDR: Advanced Hunting Table Availability Check'
+id: 956ccef9-2968-5e18-9b59-c577611bd44f
+version: 2
+status: draft
+severity: low
+author: Matthew Levorson
+language: kql
+platforms:
+- windows
+mitre_attack: []
+tables:
+- DeviceProcessEvents
+- DeviceFileEvents
+- DeviceNetworkEvents
+- DeviceRegistryEvents
+- DeviceInfo
+- DeviceTvmSoftwareVulnerabilities
+- AlertInfo
+- AlertEvidence
+- EmailEvents
+- CloudAppEvents
+- EntraIdSignInEvents
+created: '2026-12-12'
+updated: '2026-12-12'
+description: |-
+  Lists which advanced hunting tables exist in the current tenant and how many rows each recorded in the last day. Run it once per tenant before deploying detections: a detection or custom rule that queries a table the tenant does not have will fail, and the result tells you which rules a given license tier (for example Defender for Endpoint Plan 1 versus Plan 2) can support.
+
+  Reading the output: a table absent from the results is not available in this tenant (license or product not onboarded). A table listed with Rows = 0 exists but recorded nothing in the window, which is not the same as absent.
+
+  Assessment query, not a detection; do not deploy as a custom rule. Uses union isfuzzy=true to skip missing tables; if the tenant still errors, run "<Table> | take 1" per table. Not yet validated against a live tenant.

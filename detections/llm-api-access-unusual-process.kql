@@ -1,0 +1,44 @@
+// AI Abuse: LLM API Access from a Script or Unusual Process
+// MITRE ATT&CK: T1102 Web Service; T1071.001 Application Layer Protocol: Web Protocols;
+//   T1059 Command and Scripting Interpreter
+// Data source: DeviceNetworkEvents (Microsoft Defender for Endpoint Plan 2)
+// Licensing: not available on Defender for Endpoint P1 or Defender for Business. A "Failed to resolve
+//   table" error means this tenant was not assessed; it is not a clean result.
+// Coverage: devices onboarded to Defender for Endpoint only. RemoteUrl is empty when Defender cannot see
+//   the host name, so those connections are missed. Zero rows is not proof of absence.
+// Deployment: custom detection rule ready (Timestamp, DeviceId, ReportId); run every 24 hours.
+// Rationale: malware such as LameHug (Hugging Face API) and the PromptLock ransomware proof of concept
+//   (local Ollama API) ask an LLM for commands at run time. Browsers and installed AI apps are excluded;
+//   scripts, LOLBins and executables in user-writable folders are what this reports.
+// Known benign activity: developers and automation using Python or PowerShell with an AI SDK. Add
+//   verified tools to approvedProcesses (file name, lower case) after checking path and signer.
+let lookback = 1d;
+let llmApiHosts = dynamic(["api.openai.com", "openai.azure.com", "api.anthropic.com",
+    "generativelanguage.googleapis.com", "api-inference.huggingface.co", "router.huggingface.co",
+    "api.deepseek.com", "api.mistral.ai", "api.groq.com", "openrouter.ai", "api.together.xyz"]);
+let ollamaPort = 11434; // default local Ollama API port
+let interpreters = dynamic(["powershell.exe", "pwsh.exe", "python.exe", "pythonw.exe", "py.exe",
+    "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe", "cmd.exe",
+    "curl.exe", "node.exe", "msbuild.exe", "installutil.exe"]);
+let userWritable = @"(?i)\\(appdata|temp|tmp|programdata|users\\public|downloads)\\";
+let approvedProcesses = dynamic([]); // e.g. dynamic(["approved-tool.exe"])
+DeviceNetworkEvents
+| where Timestamp > ago(lookback)
+| where ActionType in ("ConnectionSuccess", "ConnectionAttempt")
+| extend Host = tolower(RemoteUrl)
+| extend Target = case(
+    Host has_any (llmApiHosts) or Host endswith ".openai.azure.com", "Cloud LLM API",
+    RemotePort == ollamaPort, "Ollama API",
+    "")
+| where isnotempty(Target)
+| extend Proc = tolower(InitiatingProcessFileName)
+| where Proc !in (approvedProcesses)
+| extend Reason = case(
+    Proc in (interpreters), "Script interpreter or system binary",
+    InitiatingProcessFolderPath matches regex userWritable, "Executable in a user-writable folder",
+    "")
+| where isnotempty(Reason)
+| project Timestamp, DeviceName, Target, RemoteUrl, RemoteIP, RemotePort, Reason,
+    InitiatingProcessFileName, InitiatingProcessFolderPath, InitiatingProcessCommandLine,
+    InitiatingProcessParentFileName, InitiatingProcessAccountName, InitiatingProcessSHA1, DeviceId, ReportId
+| order by Timestamp desc
