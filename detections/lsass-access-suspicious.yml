@@ -1,0 +1,16 @@
+title: Suspicious LSASS process access
+status: testing
+severity: high
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1003.001
+tables:
+- DeviceEvents
+updated: '2026-05-27'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1003.001_lsass-access-suspicious.md
+known_issue: 'Does not run: Rights is a long, but has_any accepts only string or dynamic values.'
+description: |-
+  Surfaces processes opening a handle to lsass.exe with credential-dump-capable
+  access rights, excluding known good Microsoft signers and EDR agents. Catches
+  Mimikatz, ProcDump abuse, comsvcs.dll MiniDump, and direct syscall variants.

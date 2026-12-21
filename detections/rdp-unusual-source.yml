@@ -1,0 +1,31 @@
+title: RDP from unusual source
+status: testing
+severity: medium
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1021.001
+tables:
+- DeviceLogonEvents
+updated: '2026-06-08'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1021.001_rdp-unusual-source.md
+description: |-
+  Surfaces successful RDP logons where the source IP is NOT on the
+  expected list (helpdesk subnets, jump hosts, admin VPN range,
+  site-to-site partners). Designed for environments where lateral
+  movement via stolen creds + RDP is the most common post-breach
+  pivot.
+
+  Three layered tags:
+    B_External     — source IP is RFC-routable public space (NOT
+                     RFC1918/CGNAT). RDP from the internet is almost
+                     never legitimate even when the firewall allows it.
+    B_UnexpectedInt — source IP is internal but NOT on the allowlist
+                     of admin subnets / jump hosts.
+    B_SuccessAfterFails — at least 5 failed logons from the same source
+                     to the same target within 10 minutes immediately
+                     before the success.
+
+  Severity dial:
+    High → B_External OR B_SuccessAfterFails
+    Med  → B_UnexpectedInt without the burst pattern

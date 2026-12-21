@@ -1,0 +1,31 @@
+title: Scheduled task created or modified by a non-installer process
+status: testing
+severity: medium
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1053.005
+tables:
+- DeviceProcessEvents
+updated: '2026-06-11'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1053.005_scheduled-task-by-non-installer.md
+description: |-
+  Surfaces scheduled task creates / changes that are NOT done by a
+  known installer / system process. The scheduled-task service is
+  one of the top three Windows persistence mechanisms; commodity
+  loaders and most APTs all touch it.
+
+  Two-branch design:
+    - schtasks.exe / at.exe with /create or /change (or the
+      PowerShell New-ScheduledTask* equivalents) whose initiating
+      process is NOT on the legitimate-installer allowlist.
+    - Initiating process from a writable / user-controllable path
+      (\AppData\, \Public\, \ProgramData\, \Temp\) is auto-high-
+      severity regardless of allowlist.
+
+  Severity dial:
+    High → initiating process from a world-writable path OR no
+           signer info on the initiator OR task action invokes a
+           known LOLBin (powershell, mshta, rundll32, regsvr32,
+           wmic, msbuild).
+    Med  → unknown-but-signed initiator outside the allowlist.

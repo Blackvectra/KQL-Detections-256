@@ -1,0 +1,27 @@
+title: Entra ID risky sign-in followed by mailbox-rule creation
+status: testing
+severity: high
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1078.004
+- T1564.008
+- T1098.005
+tables:
+- OfficeActivity
+- SigninLogs
+updated: '2026-06-04'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1078.004_risky-signin-mailbox-rule.md
+known_issue: 'Does not parse: the Parameters lookups use JMESPath filters (.[?Name==''...'']), which KQL does not
+  support.'
+description: |-
+  Highest-fidelity post-AiTM-phish detection. After an attacker rides a
+  stolen session cookie into Microsoft 365, the first move is almost
+  always to create an inbox rule that hides replies from the user (so
+  the victim doesn't notice the wire-fraud / consent-grant emails the
+  attacker is sending). This rule joins a risky-but-successful Entra
+  sign-in to a New-InboxRule / Set-InboxRule / UpdateInboxRules event
+  from the same user within 10 minutes.
+
+  Pair with the AiTM phishing-kit TTP write-up at:
+    threat-intelligence/ttps/aitm-phishing-kits.md

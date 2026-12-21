@@ -1,0 +1,18 @@
+title: Mass file rename — ransomware encryption canary
+status: testing
+severity: critical
+author: nextlayersec
+language: kql
+mitre_attack:
+- T1486
+tables:
+- DeviceFileEvents
+updated: '2026-05-27'
+source: https://github.com/Blackvectra/nextlayersec-guides/blob/main/detections/kql/T1486_mass-file-rename-ransomware.md
+known_issue: 'Does not parse: the Dir column uses array slicing ([0..-1]), which KQL does not support.'
+description: |-
+  Fires when a single process renames a high volume of files in a short window —
+  the unmistakable signature of in-progress ransomware encryption. Tuned to
+  ignore archivers, build tools, and Office autosave by requiring a wide
+  extension fan-in (many distinct source extensions being renamed to one
+  destination extension).
